@@ -23,7 +23,7 @@ hours actually go, and coaches you toward trillionaire-level discipline.
 ## Install
 
 ```bash
-git clone https://github.com/ItsEarlyButYouFoundBillionaire/leo.git
+git clone https://github.com/ItsEarlyButYouFoundBillionaire/screen-pet-tracker.git
 cd leo
 npm install
 npm start
