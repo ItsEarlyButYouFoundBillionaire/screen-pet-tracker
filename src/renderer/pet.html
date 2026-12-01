@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body {
+    margin: 0; padding: 0; overflow: hidden; background: transparent;
+    width: 100%; height: 100%;
+    font-family: -apple-system, 'SF Pro Display', sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  #stage { position: absolute; inset: 0; }
+
+  /* speech bubble */
+  #bubble {
+    position: absolute; left: 10px; right: 10px; top: 8px;
+    background: rgba(18, 14, 26, 0.92);
+    border: 1px solid rgba(255, 190, 80, 0.45);
+    border-radius: 14px;
+    color: #f5e9d0; font-size: min(12.5px, 7vw); line-height: 1.45; font-weight: 500;
+    padding: 8px 10px;
+    opacity: 0; transform: translateY(6px) scale(.97);
+    transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none;
+    box-shadow: 0 8px 30px rgba(0,0,0,.45);
+    backdrop-filter: blur(8px);
+  }
+  #bubble.show { opacity: 1; transform: translateY(0) scale(1); }
+  #bubble::after {
+    content: ''; position: absolute; bottom: -7px; left: 50%; margin-left: -7px;
+    border: 7px solid transparent; border-bottom: none;
+    border-top-color: rgba(18, 14, 26, 0.92);
+  }
+  #bubble.gold { border-color: rgba(255, 215, 90, 0.9); box-shadow: 0 0 24px rgba(255,195,60,.35), 0 8px 30px rgba(0,0,0,.45); }
+
+  /* status pill */
+  #pill {
+    position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px; align-items: center;
+    background: rgba(18, 14, 26, 0.85);
+    border: 1px solid rgba(255, 190, 80, 0.3);
+    border-radius: 999px; padding: 3px 9px;
+    color: #ffd97a; font-size: min(11px, 5.8vw); font-weight: 700; letter-spacing: .3px;
+    cursor: pointer; white-space: nowrap;
+    backdrop-filter: blur(8px);
+  }
+  #pill span.dim { color: #b8a98c; font-weight: 500; }
+  #pill:hover { border-color: rgba(255, 215, 90, 0.8); }
+
+  /* focus ring + countdown */
+  #focusHud {
+    position: absolute; top: 46px; left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: 6px;
+    background: rgba(255, 70, 70, 0.14);
+    border: 1px solid rgba(255, 120, 90, 0.55);
+    color: #ffb199; border-radius: 999px; padding: 3px 10px;
+    font-size: 11px; font-weight: 800; letter-spacing: .5px;
+  }
+  #focusHud.break { border-color: rgba(120, 220, 160, .55); color: #9be8bb; background: rgba(60, 200, 120, .12); }
+
+  /* drag handle */
+  #drag {
+    position: absolute; top: 2px; right: 6px;
+    color: rgba(255, 215, 120, 0.0); font-size: 14px; padding: 2px 6px;
+    -webkit-app-region: drag; cursor: grab; transition: color .2s;
+  }
+  body:hover #drag { color: rgba(255, 215, 120, 0.7); }
+
+  /* sleeping z's */
+  .zzz {
+    position: absolute; color: #cdb87e; font-weight: 800; pointer-events: none;
+    animation: floatz 3s ease-out forwards; text-shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
+  @keyframes floatz {
+    from { opacity: 0; transform: translate(0, 0) scale(.7); }
+    20% { opacity: .95; }
+    to { opacity: 0; transform: translate(26px, -60px) scale(1.25); }
+  }
+
+  /* interactive hit zone over the lion */
+  #hitzone {
+    position: absolute; left: 20%; right: 20%; top: 28%; bottom: 10%;
+    cursor: pointer;
+  }
+</style>
+<script type="importmap">
+  { "imports": { "three": "../../node_modules/three/build/three.module.js" } }
+</script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="bubble"></div>
+  <div id="focusHud"><span id="focusLabel">FOCUS</span><span id="focusTime">25:00</span></div>
+  <div id="hitzone" title="Click: dashboard · I'm watching you"></div>
+  <div id="pill"><span id="goldTxt">0 🪙</span><span class="dim">·</span><span id="streakTxt">0🔥</span><span class="dim">·</span><span id="moodTxt">👀</span></div>
+  <div id="drag">⠿</div>
+  <script type="module" src="./pet.js"></script>
+</body>
+</html>
