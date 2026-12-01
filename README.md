@@ -24,7 +24,7 @@ hours actually go, and coaches you toward trillionaire-level discipline.
 
 ```bash
 git clone https://github.com/ItsEarlyButYouFoundBillionaire/screen-pet-tracker.git
-cd leo
+cd screen-pet-tracker
 npm install
 npm start
 ```
