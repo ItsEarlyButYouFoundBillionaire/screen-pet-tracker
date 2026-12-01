@@ -1,6 +1,7 @@
 // LEO's brain: samples activity, derives the lion's mood, mints gold,
 // tracks streaks/levels, fires distraction reminders, runs the focus timer.
 const { EventEmitter } = require('events');
+const fs = require('fs');
 const store = require('./store');
 const { categorize } = require('./categorize');
 const classifier = require('./classifier');
@@ -44,11 +45,21 @@ class Brain extends EventEmitter {
       this.trackingError = String(err && err.message || err);
     }), this.config.pollIntervalSec * 1000);
     this.clock = setInterval(() => this.tickClock(), 1000);
+    // Live-reload config when edited externally (leoctl, hand-editing).
+    try {
+      this.watcher = fs.watch(store.DATA_DIR, (_evt, file) => {
+        if (file === 'config.json') {
+          clearTimeout(this._cfgDebounce);
+          this._cfgDebounce = setTimeout(() => { this.reloadConfig(); this.emit('configChanged'); }, 300);
+        }
+      });
+    } catch { /* watching is best-effort */ }
   }
 
   stop() {
     clearInterval(this.timer);
     clearInterval(this.clock);
+    if (this.watcher) this.watcher.close();
   }
 
   setPaused(p) {
