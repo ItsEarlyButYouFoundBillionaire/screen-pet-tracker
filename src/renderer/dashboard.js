@@ -49,14 +49,22 @@ function tipRows(title, rows) {
 const LEVELS = [0, 500, 1500, 3500, 7000, 12000, 20000, 32000];
 function renderTiles(snap, stats) {
   const goalPct = Math.min(100, Math.round(snap.todayWorkSec / (snap.dailyGoalMin * 60) * 100));
+
+  // hero goal ring
+  $('heroGoalPct').textContent = goalPct + '%';
+  $('heroWork').textContent = fmt(snap.todayWorkSec);
+  $('heroGoalSub').textContent = `goal: ${Math.round(snap.dailyGoalMin / 60 * 10) / 10}h · best streak today ${fmt(snap.bestWorkStreakToday)}`;
+  $('goalRingFg').style.strokeDashoffset = (301.6 * (1 - goalPct / 100)).toFixed(1);
+  const h = new Date().getHours();
+  $('greeting').textContent = h < 12 ? 'Morning hunt' : h < 18 ? 'The grind' : 'Evening ledger';
+
   $('tiles').innerHTML = `
-    <div class="tile gold"><div class="icon">⚔️</div><div class="label">Work today</div><div class="value">${fmt(snap.todayWorkSec)}</div><div class="goalbar"><i style="width:${goalPct}%"></i></div><div class="hint">${goalPct}% of ${Math.round(snap.dailyGoalMin / 60 * 10) / 10}h goal</div></div>
     <div class="tile"><div class="icon">🍿</div><div class="label">Distraction</div><div class="value">${fmt(snap.todayDistractionSec)}</div><div class="hint">longest binge ${fmt(stats.longestDistractionSec)}</div></div>
     <div class="tile gold"><div class="icon">🪙</div><div class="label">Gold today</div><div class="value">${snap.todayGold}</div><div class="hint">${snap.gold} lifetime · level ${snap.level}</div></div>
-    <div class="tile"><div class="icon">🔥</div><div class="label">Streak</div><div class="value">${snap.streakDays} days</div><div class="hint">best focus ever ${fmt(snap.bestFocusStreakSec || 0)}</div></div>
-    <div class="tile"><div class="icon">🎯</div><div class="label">Focus streak</div><div class="value">${fmt(snap.bestWorkStreakToday)}</div><div class="hint">${stats.contextSwitches} context switches</div></div>`;
+    <div class="tile"><div class="icon">🔥</div><div class="label">Streak</div><div class="value">${snap.streakDays}d</div><div class="hint">best focus ever ${fmt(snap.bestFocusStreakSec || 0)}</div></div>
+    <div class="tile"><div class="icon">🔀</div><div class="label">Switches</div><div class="value">${stats.contextSwitches}</div><div class="hint">app changes today</div></div>`;
 
-  // header level chip
+  // sidebar level chip
   const cur = LEVELS[Math.min(snap.level - 1, LEVELS.length - 1)];
   const next = LEVELS[Math.min(snap.level, LEVELS.length - 1)];
   const pct = next > cur ? Math.min(100, Math.round((snap.gold - cur) / (next - cur) * 100)) : 100;
@@ -148,7 +156,7 @@ function renderTopApps(apps) {
       : '<div class="bd-empty">No page-level detail for this app (it reports no window titles).</div>';
     return `
     <div class="app-row ${open ? 'open' : ''}" data-app="${esc(a.app)}">
-      <span class="chev">${open ? '▾' : '▸'}</span>
+      <span class="chev">▸</span>
       <span class="name" title="${esc(a.app)}">${esc(a.app)}</span>
       <div class="bar-bg"><div class="bar" style="width:${a.sec / max * 100}%;background:${C[a.category]}"></div></div>
       <span class="time">${fmt(a.sec)}</span>
@@ -168,8 +176,16 @@ function renderTopApps(apps) {
   });
   $('topApps').querySelectorAll('.app-row').forEach(row => {
     row.addEventListener('click', () => {
-      expandedApp = expandedApp === row.dataset.app ? null : row.dataset.app;
-      renderTopApps(apps);
+      // toggle in place — no re-render, nothing to go wrong
+      const bd = row.nextElementSibling;
+      const nowOpen = bd.style.display === 'none';
+      bd.style.display = nowOpen ? 'block' : 'none';
+      row.classList.toggle('open', nowOpen);
+      expandedApp = nowOpen ? row.dataset.app : null;
+      // collapse any other open row
+      $('topApps').querySelectorAll('.app-row').forEach(r => {
+        if (r !== row) { r.classList.remove('open'); r.nextElementSibling.style.display = 'none'; }
+      });
     });
   });
   // table view
