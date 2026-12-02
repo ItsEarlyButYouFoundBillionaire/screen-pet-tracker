@@ -49,7 +49,10 @@ function aggregateDay(samples, config) {
     a.sec += credit;
     a.cats[cat] += credit;
     const titleKey = s.url ? (domainOf(s.url) || s.title) : (s.title || '');
-    if (titleKey) a.titles[titleKey] = (a.titles[titleKey] || 0) + credit;
+    if (titleKey) {
+      a.titles[titleKey] = (a.titles[titleKey] || 0) + credit;
+      (a._titleCats = a._titleCats || {})[titleKey] = cat;
+    }
 
     if (prev && !prev.idle && prev.app !== s.app) stats.contextSwitches++;
 
@@ -63,11 +66,14 @@ function aggregateDay(samples, config) {
     prev = s;
   }
 
-  // Trim each app's titles to its top 5 and tag the app's dominant category.
+  // Keep each app's top 25 pages/titles (with per-title category for the
+  // dashboard drill-down) and tag the app's dominant category.
   for (const a of Object.values(stats.byApp)) {
     a.titles = Object.fromEntries(
-      Object.entries(a.titles).sort((x, y) => y[1] - x[1]).slice(0, 5)
+      Object.entries(a.titles).sort((x, y) => y[1] - x[1]).slice(0, 25)
+        .map(([k, sec]) => [k, { sec, cat: (a._titleCats || {})[k] || 'neutral' }])
     );
+    delete a._titleCats;
     a.category = Object.entries(a.cats).sort((x, y) => y[1] - x[1])[0][0];
   }
 

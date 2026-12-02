@@ -131,22 +131,45 @@ function renderHourly(stats) {
 
 // ---- top apps with categorize pills ----
 let currentConfig = null;
+let expandedApp = null; // survives refreshes so the drill-down stays open
 function renderTopApps(apps) {
   const max = Math.max(1, ...apps.map(a => a.sec));
-  $('topApps').innerHTML = apps.map(a => `
-    <div class="app-row" data-app="${esc(a.app)}">
+  $('topApps').innerHTML = apps.map(a => {
+    const titles = Object.entries(a.titles || {});
+    const open = expandedApp === a.app;
+    const tmax = Math.max(1, ...titles.map(([, t]) => t.sec));
+    const breakdown = titles.length ? titles.map(([name, t]) => `
+        <div class="bd-row">
+          <i style="background:${C[t.cat] || C.neutral}"></i>
+          <span class="bd-name" title="${esc(name)}">${esc(name)}</span>
+          <div class="bd-bar-bg"><div class="bd-bar" style="width:${t.sec / tmax * 100}%;background:${C[t.cat] || C.neutral}"></div></div>
+          <span class="bd-time">${fmt(t.sec)}</span>
+        </div>`).join('')
+      : '<div class="bd-empty">No page-level detail for this app (it reports no window titles).</div>';
+    return `
+    <div class="app-row ${open ? 'open' : ''}" data-app="${esc(a.app)}">
+      <span class="chev">${open ? '▾' : '▸'}</span>
       <span class="name" title="${esc(a.app)}">${esc(a.app)}</span>
       <div class="bar-bg"><div class="bar" style="width:${a.sec / max * 100}%;background:${C[a.category]}"></div></div>
       <span class="time">${fmt(a.sec)}</span>
       <span class="cat-pills">${CATS.map(c =>
         `<button class="${a.category === c ? 'on-' + c : ''}" data-cat="${c}">${CAT_LABEL[c][0]}</button>`).join('')}
       </span>
-    </div>`).join('');
+    </div>
+    <div class="breakdown" style="display:${open ? 'block' : 'none'}">${breakdown}</div>`;
+  }).join('');
   $('topApps').querySelectorAll('.cat-pills button').forEach(btn => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', async (ev) => {
+      ev.stopPropagation(); // don't toggle the drill-down
       const app = btn.closest('.app-row').dataset.app;
       await window.leo.setCategory('apps', app, btn.dataset.cat);
       loadToday();
+    });
+  });
+  $('topApps').querySelectorAll('.app-row').forEach(row => {
+    row.addEventListener('click', () => {
+      expandedApp = expandedApp === row.dataset.app ? null : row.dataset.app;
+      renderTopApps(apps);
     });
   });
   // table view
