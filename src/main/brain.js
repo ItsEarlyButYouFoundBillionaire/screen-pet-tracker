@@ -68,7 +68,16 @@ class Brain extends EventEmitter {
     this.emit('paused', p);
   }
 
-  reloadConfig() { this.config = store.getConfig(); }
+  reloadConfig() {
+    this.config = store.getConfig();
+    // Re-judge today under the new rules so counters match the charts.
+    const t = aggregateDay(store.readDay(this.day), this.config);
+    this.todayWorkSec = t.byCategory.work;
+    this.todayDistractionSec = t.byCategory.distraction;
+    this.todayGold = Math.floor(this.todayWorkSec / 60);
+    this.bestWorkStreakToday = t.longestWorkStreakSec;
+    this.emit('gold', { total: this.state.gold, today: this.todayGold, level: this.state.level });
+  }
 
   // ---- main sampling loop -------------------------------------------------
 

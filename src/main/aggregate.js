@@ -1,6 +1,18 @@
 // Turns a day of raw samples into stats: time per category/app, longest focus
 // streak, context switches, hourly timeline.
+// Categories are recomputed from the CURRENT rules (not the ones stored at
+// sample time), so re-categorizing an app updates the whole day instantly.
 const { categorize, domainOf } = require('./categorize');
+const classifier = require('./classifier');
+
+function liveCat(s, config) {
+  let cat = categorize(s, config);
+  if (!(config.domains || {})['youtube.com']) {
+    const judged = classifier.lookup(s);
+    if (judged) cat = judged;
+  }
+  return cat;
+}
 
 const MAX_GAP_FACTOR = 3; // a gap > 3x the poll interval means we weren't watching
 
@@ -34,7 +46,7 @@ function aggregateDay(samples, config) {
       continue;
     }
 
-    const cat = s.cat || categorize(s, config);
+    const cat = liveCat(s, config);
     stats.totalSec += credit;
     stats.byCategory[cat] += credit;
 
